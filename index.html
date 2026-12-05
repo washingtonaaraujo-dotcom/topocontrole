@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TopoControle</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#23262b">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ferramenta de campo, direta, números grandes, sem enfeite
+   IDEA: a caderneta de campo do topógrafo e a ficha de controle da fiscalização
+   PICTURE: a própria ferramenta aberta em uso, com o resultado grande e um perfil desenhado
+   COLOUR and TYPE: amarelo de sinalização #ffc21a, asfalto #23262b, branco; Barlow Condensed + Barlow (letreiro de rodovia)
+   LAYOUT: barra escura com abas, ferramentas em fichas, resultado grande ao lado dos campos, empilha no celular */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141619);--panel:light-dark(#f2f2ef,#1f2226);--line:light-dark(#d9d9d3,#34383e);--ink:light-dark(#1d2024,#f1efe9);--mute:light-dark(#5d6168,#a8acb2);--y:#ffc21a;--asf:#23262b;--ok:light-dark(#1b8a4a,#43c47a);--bad:light-dark(#c73535,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--asf);color:#fff;position:sticky;top:0;z-index:5}
+.top .in{max-width:1240px;margin:0 auto;padding:10px max(4vw,14px) 0;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font:700 26px/1 "Barlow Condensed",sans-serif;padding-bottom:10px;display:flex;align-items:center;gap:10px}
+.brand i{width:26px;height:26px;border-radius:6px;background:repeating-linear-gradient(-45deg,var(--y) 0 6px,var(--asf) 6px 12px);display:inline-block}
+.tabs{display:flex;gap:4px}
+.tabs button{font:600 17px/1 Barlow,sans-serif;background:transparent;color:#c9ccd1;border:0;border-bottom:4px solid transparent;padding:12px 14px;min-height:44px;cursor:pointer}
+.tabs button.on{color:#fff;border-color:var(--y)}
+.stripe{height:6px;background:repeating-linear-gradient(-45deg,var(--y) 0 12px,var(--asf) 12px 24px)}
+main{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,14px) 60px}
+h1{font:700 clamp(30px,4.5vw,42px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 6px;text-wrap:balance}
+h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0 0 12px}
+.lead{color:var(--mute);margin:0 0 18px;max-width:70ch}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.chips button{font:600 15px Barlow,sans-serif;background:var(--panel);color:var(--ink);border:2px solid var(--line);border-radius:999px;padding:9px 16px;min-height:44px;cursor:pointer}
+.chips button.on{background:var(--asf);color:#fff;border-color:var(--asf)}
+:root[data-theme=dark] .chips button.on{background:var(--y);color:var(--asf);border-color:var(--y)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .chips button.on{background:var(--y);color:var(--asf);border-color:var(--y)}}
+.tool{display:none}.tool.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{display:block;font-size:14px;font-weight:600;color:var(--mute)}
+input,select,textarea{display:block;width:100%;margin-top:4px;font:600 17px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:9px 11px;min-height:46px}
+textarea{min-height:110px;font-weight:400;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+.res{background:var(--asf);color:#fff;border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:120px}
+.res small{color:#c9ccd1;font-size:14px}
+.big{font:700 clamp(34px,5vw,48px)/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.big.ok{color:#5fe08f}.big.bad{color:#ff8080}.big.y{color:var(--y)}
+.res .sub{font-size:15px;color:#e6e6e6}
+.fig{position:relative;min-height:170px;margin-top:14px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.btn{font:700 17px Barlow,sans-serif;background:var(--y);color:var(--asf);border:0;border-radius:10px;padding:11px 18px;min-height:46px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.sm{font-size:15px;padding:7px 12px;min-height:40px}
+.btn:disabled{opacity:.5;cursor:default}
+.row-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.scroll{overflow-x:auto}
+/* tabelas editáveis */
+.grid .h,.grid .r{display:grid;grid-template-columns:var(--cols);gap:8px;align-items:center}
+.grid .h{font-size:13px;font-weight:600;color:var(--mute);padding:0 0 6px}
+.grid .r{padding:6px 0;border-top:1px solid var(--line)}
+.grid .r input{margin:0;min-height:42px;font-size:16px;padding:7px 9px}
+.grid .c b{display:none}
+.calc{font:700 17px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;font:700 13px Barlow,sans-serif;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.pill.bad{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.x{background:transparent;border:0;color:var(--mute);font-size:22px;width:40px;height:40px;cursor:pointer;border-radius:8px}
+.x:hover{color:var(--bad)}
+.sum{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.sum div{background:var(--asf);color:#fff;border-radius:12px;padding:10px 16px;min-width:120px}
+.sum b{display:block;font:700 32px/1 "Barlow Condensed",sans-serif}
+.sum .okc b{color:#5fe08f}.sum .badc b{color:#ff8080}
+.sum span{font-size:13px;color:#c9ccd1}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:12px}
+.photo{background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative}
+.photo img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.photo input{margin:0;border:0;border-top:1px solid var(--line);border-radius:0;font-size:14px;font-weight:400}
+.photo .x{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.55);color:#fff}
+.saved{list-style:none;padding:0;margin:10px 0 0}
+.saved li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.saved small{color:var(--mute);display:block}
+.msg{min-height:24px;font-weight:600;margin:8px 0 0}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+details summary{cursor:pointer;font-weight:700;min-height:32px}
+#lock{display:none}#rel.locked #lock{display:block}#rel.locked>*:not(#lock):not(h1):not(.lead){display:none!important}
+#lock .card{border:3px solid var(--y)}
+[hidden]{display:none!important}
+@media(max-width:760px){
+ .split{grid-template-columns:minmax(0,1fr)}
+ .grid .h{display:none}
+ .grid .r{grid-template-columns:1fr 1fr;padding:12px 0}
+ .grid .c b{display:block;font-size:12px;color:var(--mute);font-weight:600}
+ .grid .c.full{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="in">
+    <div class="brand"><i></i>TopoControle</div>
+    <nav class="tabs" role="tablist">
+      <button class="on" data-tab="calc" role="tab">Calculadora</button>
+      <button data-tab="rel" role="tab">Relatório</button>
+    </nav>
+  </div>
+  <div class="stripe"></div>
+</header>
+
+<!-- ===================== CALCULADORA ===================== -->
+<main id="calc">
+  <h1>Calculadora de campo</h1>
+  <p class="lead">Tudo funciona no celular, sem internet. Aceita vírgula ou ponto nos números.</p>
+  <div class="chips" id="chips">
+    <button class="on" data-t="rampa">Rampa e greide</button>
+    <button data-t="ca">Corte e aterro</button>
+    <button data-t="vol">Volume por seções</button>
+    <button data-t="coord">Coordenadas</button>
+    <button data-t="est">Estaca</button>
+    <button data-t="ang">Ângulo</button>
+  </div>
+
+  <section class="tool on" id="t-rampa">
+    <div class="two">
+      <div class="card">
+        <h2>Cota final pela inclinação</h2>
+        <div class="split">
+          <div class="fields">
+            <label>Cota inicial (m)<input inputmode="decimal" id="r_a" value="812,450"></label>
+            <label>Distância (m)<input inputmode="decimal" id="r_d" value="60"></label>
+            <label>Inclinação (%)<input inputmode="decimal" id="r_i" value="-2,5"></label>
+          </div>
+          <div class="res"><small>Cota final</small><div class="big y" id="r_out">–</div><div class="sub" id="r_sub"></div></div>
+        </div>
+        <div class="fig"><svg id="r_svg" role="img" aria-label="Perfil da rampa"></svg></div>
+      </div>
+      <div class="card">
+        <h2>Inclinação entre duas cotas</h2>
+        <div class="split">
+          <div class="fields">
+            <label>Cota A (m)<input inputmode="decimal" id="i_a" value="812,450"></label>
+            <label>Cota B (m)<input inputmode="decimal" id="i_b" value="811,100"></label>
+            <label>Distância (m)<input inputmode="decimal" id="i_d" value="60"></label>
+          </div>
+          <div class="res"><small>Inclinação</small><div class="big y" id="i_out">–</div><div class="sub" id="i_sub"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tool" id="t-ca">
+    <div class="card">
+      <h2>Corte ou aterro no ponto</h2>
+      <div class="split">
+        <div class="fields">
+          <label>Cota do terreno, medida (m)<input inputmode="decimal" id="c_t" value="803,215"></label>
+          <label>Cota de projeto (m)<input inputmode="decimal" id="c_p" value="804,000"></label>
+        </div>
+        <div class="res"><small id="c_lbl">Resultado</small><div class="big" id="c_out">–</div><div class="sub" id="c_sub"></div></div>
+      </div>
+      <p class="note">Positivo = aterro (falta material). Negativo = corte (sobra material).</p>
+    </div>
+  </section>
+
+  <section class="tool" id="t-vol">
+    <div class="card">
+      <h2>Volume pelo método das áreas médias</h2>
+      <p class="lead" style="margin-bottom:10px">Informe a estaca e as áreas de corte e aterro de cada seção. A distância entre seções sai das estacas.</p>
+      <div class="fields" style="margin-bottom:14px;max-width:520px">
+        <label>Tamanho da estaca (m)<input inputmode="decimal" id="v_e" value="20"></label>
+        <label>Fator de empolamento<input inputmode="decimal" id="v_f" value="1,25"></label>
+      </div>
+      <div class="grid" id="v_grid" style="--cols:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 40px"></div>
+      <div class="row-actions"><button class="btn ghost sm" id="v_add">+ Seção</button></div>
+    </div>
+    <div class="sum" id="v_sum"></div>
+  </section>
+
+  <section class="tool" id="t-coord">
+    <div class="two">
+      <div class="card">
+        <h2>Distância e azimute entre dois pontos</h2>
+        <div class="fields">
+          <label>E1 (m)<input inputmode="decimal" id="k_e1" value="333245,120"></label>
+          <label>N1 (m)<input inputmode="decimal" id="k_n1" value="7404512,880"></label>
+          <label>E2 (m)<input inputmode="decimal" id="k_e2" value="333310,450"></label>
+          <label>N2 (m)<input inputmode="decimal" id="k_n2" value="7404580,300"></label>
+        </div>
+        <div class="res" style="margin-top:14px"><small>Distância horizontal</small><div class="big y" id="k_d">–</div><div class="sub" id="k_az"></div></div>
+      </div>
+      <div class="card">
+        <h2>Locar ponto por azimute e distância</h2>
+        <div class="fields">
+          <label>E da estação (m)<input inputmode="decimal" id="l_e" value="333245,120"></label>
+          <label>N da estação (m)<input inputmode="decimal" id="l_n" value="7404512,880"></label>
+          <label>Azimute (graus ou 45 30 00)<input id="l_az" value="45 30 00"></label>
+          <label>Distância (m)<input inputmode="decimal" id="l_d" value="25"></label>
+        </div>
+        <div class="res" style="margin-top:14px"><small>Ponto locado</small><div class="big y" id="l_out" style="font-size:clamp(24px,3.4vw,34px)">–</div><div class="sub" id="l_sub"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tool" id="t-est">
+    <div class="two">
+      <div class="card">
+        <h2>Estaca para metros</h2>
+        <div class="split">
+          <div class="fields">
+            <label>Estaca (ex.: 12+5,30)<input id="e_s" value="12+5,30"></label>
+            <label>Tamanho da estaca (m)<input inputmode="decimal" id="e_t" value="20"></label>
+          </div>
+          <div class="res"><small>Distância desde a estaca 0</small><div class="big y" id="e_out">–</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Metros para estaca</h2>
+        <div class="split">
+          <div class="fields"><label>Distância (m)<input inputmode="decimal" id="m_d" value="1247,8"></label></div>
+          <div class="res"><small>Estaca</small><div class="big y" id="m_out">–</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tool" id="t-ang">
+    <div class="two">
+      <div class="card">
+        <h2>Decimal para graus, minutos e segundos</h2>
+        <div class="split">
+          <div class="fields"><label>Ângulo decimal (°)<input inputmode="decimal" id="a_d" value="123,7583"></label></div>
+          <div class="res"><small>GMS</small><div class="big y" id="a_out">–</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Graus, minutos e segundos para decimal</h2>
+        <div class="split">
+          <div class="fields"><label>GMS (ex.: 123 45 30)<input id="g_s" value="123 45 30"></label></div>
+          <div class="res"><small>Decimal</small><div class="big y" id="g_out">–</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ===================== RELATÓRIO ===================== -->
+<main id="rel" hidden>
+  <h1>Relatório de controle tecnológico</h1>
+  <p class="lead">Preencha no campo. Grau de compactação, desvios e situação são calculados na hora. Tudo fica salvo neste aparelho.</p>
+  <div id="lock"><div class="card">
+    <h2>Ative o relatório com sua chave de acesso</h2>
+    <p class="lead" style="margin-bottom:12px">A calculadora é gratuita. O relatório com PDF é liberado com a chave que você recebeu por e-mail depois da compra.</p>
+    <div class="fields" style="max-width:520px"><label>Chave de acesso<input id="licIn" placeholder="TC-XXXX-XXXX" autocapitalize="characters" autocomplete="off"></label></div>
+    <div class="row-actions"><button class="btn" id="licBtn">Ativar</button></div>
+    <p class="msg" id="licMsg" role="status"></p>
+  </div></div>
+  <p class="note" id="sampleNote">Este é um relatório de exemplo. Clique em "Novo relatório" para começar o seu.</p>
+
+  <div class="sum" id="r_sum"></div>
+
+  <div class="card">
+    <h2>Identificação</h2>
+    <div class="fields" id="f_head">
+      <label>Obra<input data-h="obra"></label>
+      <label>Trecho / segmento<input data-h="trecho"></label>
+      <label>Camada<select data-h="camada"><option>Subleito</option><option>Reforço do subleito</option><option>Sub-base</option><option>Base</option><option>Binder</option><option>Capa (CBUQ)</option><option>Aterro</option></select></label>
+      <label>Data<input type="date" data-h="data"></label>
+      <label>Estaca inicial<input data-h="ei"></label>
+      <label>Estaca final<input data-h="ef"></label>
+      <label>Responsável<input data-h="resp"></label>
+      <label>Laboratorista / equipe<input data-h="equipe"></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Especificação</h2>
+    <div class="fields" id="f_spec">
+      <label>GC mínimo (%)<input inputmode="decimal" data-s="gc"></label>
+      <label>Desvio de umidade ± (%)<input inputmode="decimal" data-s="dh"></label>
+      <label>Tolerância de cota ± (mm)<input inputmode="decimal" data-s="tc"></label>
+      <label>Tolerância de espessura, para menos (cm)<input inputmode="decimal" data-s="te"></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Compactação</h2>
+    <div class="grid" id="g_comp" style="--cols:minmax(0,1fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,.8fr) 40px"></div>
+    <div class="row-actions"><button class="btn ghost sm" data-add="comp">+ Ensaio</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Cotas (nivelamento)</h2>
+    <div class="grid" id="g_cota" style="--cols:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1.1fr) minmax(0,.8fr) minmax(0,.8fr) 40px"></div>
+    <div class="row-actions"><button class="btn ghost sm" data-add="cota">+ Ponto</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Espessura</h2>
+    <div class="grid" id="g_esp" style="--cols:minmax(0,1fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,.8fr) 40px"></div>
+    <div class="row-actions"><button class="btn ghost sm" data-add="esp">+ Medida</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Fotos</h2>
+    <label class="btn ghost sm" style="display:inline-flex;align-items:center;color:var(--ink)">+ Adicionar fotos<input type="file" id="photoIn" accept="image/*" multiple hidden></label>
+    <div class="photos" id="photos"></div>
+    <p class="note" id="noPhotos">Nenhuma foto ainda. Use a câmera do celular ou escolha da galeria.</p>
+  </div>
+
+  <div class="card">
+    <h2>Observações</h2>
+    <textarea id="obs" placeholder="Condições do serviço, chuva, não conformidades, providências..."></textarea>
+  </div>
+
+  <div class="row-actions">
+    <button class="btn" id="pdfBtn" disabled>Gerar PDF</button>
+    <button class="btn ghost" id="newBtn">Novo relatório</button>
+    <button class="btn ghost" id="dupBtn">Duplicar</button>
+  </div>
+  <p class="msg" id="msg" role="status"></p>
+
+  <div class="card" style="margin-top:20px">
+    <details id="savedBox"><summary>Relatórios salvos neste aparelho</summary><ul class="saved" id="saved"></ul></details>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+{
+/* ---------- utilidades ---------- */
+const $=id=>document.getElementById(id);
+const P=s=>{if(s===undefined||s===null)return NaN;s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(',')){s=s.replace(/\./g,'').replace(',','.');}return Number(s);};
+const F=(n,d=3)=>isFinite(n)?n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/* ---------- abas ---------- */
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  $('calc').hidden=b.dataset.tab!=='calc';$('rel').hidden=b.dataset.tab!=='rel';
+  try{localStorage.setItem('tc-tab',b.dataset.tab)}catch(e){}
+  if(b.dataset.tab==='calc')drawRamp();
+}));
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  document.querySelectorAll('#chips button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.tool').forEach(t=>t.classList.toggle('on',t.id==='t-'+b.dataset.t));
+  try{localStorage.setItem('tc-tool',b.dataset.t)}catch(e){}
+  if(b.dataset.t==='rampa')drawRamp();
+});
+
+/* ---------- ângulos ---------- */
+function gms(deg){if(!isFinite(deg))return'–';const s=deg<0?'-':'';deg=Math.abs(deg);let d=Math.floor(deg),m=Math.floor((deg-d)*60),sec=Math.round(((deg-d)*60-m)*60);
+  if(sec===60){sec=0;m++;}if(m===60){m=0;d++;}return s+d+'°'+String(m).padStart(2,'0')+"'"+String(sec).padStart(2,'0')+'"';}
+function parseAng(s){s=String(s).trim();if(!s)return NaN;const neg=/^-/.test(s);const parts=s.replace(/^-/,'').split(/[^0-9.,]+/).filter(Boolean).map(P);
+  if(parts.length===1)return neg?-parts[0]:parts[0];const v=(parts[0]||0)+(parts[1]||0)/60+(parts[2]||0)/3600;return neg?-v:v;}
+
+/* ---------- estaca ---------- */
+function est2m(s,t){s=String(s).trim();if(!s)return NaN;const m=s.split('+');const a=P(m[0]),b=m.length>1?P(m[1]):0;return a*t+(isFinite(b)?b:0);}
+function m2est(d,t){if(!isFinite(d)||!(t>0))return'–';const n=Math.floor(d/t+1e-9),r=d-n*t;return n+'+'+F(Math.abs(r)<5e-4?0:r,2);}
+
+/* ---------- rampa ---------- */
+function calcRamp(){
+  const a=P($('r_a').value),d=P($('r_d').value),i=P($('r_i').value);const b=a+i*d/100;
+  $('r_out').textContent=isFinite(b)?F(b)+' m':'–';
+  $('r_sub').textContent=isFinite(b)?'Diferença de nível: '+(b-a>=0?'+':'')+F(b-a)+' m':'Preencha os três campos';
+  const A=P($('i_a').value),B=P($('i_b').value),D=P($('i_d').value);const inc=(B-A)/D*100;
+  $('i_out').textContent=isFinite(inc)&&D?F(inc,2)+' %':'–';
+  $('i_sub').textContent=isFinite(inc)&&D&&inc!==0?'Razão 1 : '+F(Math.abs(100/inc),1)+(inc<0?' (descendo)':' (subindo)'):'';
+  drawRamp();
+}
+function drawRamp(){
+  const s=$('r_svg');const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const a=P($('r_a').value),d=P($('r_d').value),i=P($('r_i').value);const b=a+i*d/100;
+  if(!isFinite(b)||!d){s.innerHTML='';return;}
+  const pad=W<420?36:56,top=26,bot=H-34;const lo=Math.min(a,b),hi=Math.max(a,b),span=Math.max(hi-lo,0.001);
+  const y=v=>bot-(v-lo)/span*(bot-top-18)-9;const x1=pad,x2=W-pad;
+  const ink=getComputedStyle(document.body).color;
+  s.innerHTML=`<line x1="${x1}" y1="${bot+12}" x2="${x2}" y2="${bot+12}" stroke="${ink}" stroke-opacity=".25" stroke-width="2"/>
+  <polygon points="${x1},${y(a)} ${x2},${y(b)} ${x2},${bot+12} ${x1},${bot+12}" fill="#ffc21a" fill-opacity=".22"/>
+  <line x1="${x1}" y1="${y(a)}" x2="${x2}" y2="${y(b)}" stroke="#ffc21a" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="${x1}" cy="${y(a)}" r="7" fill="${ink}"/><circle cx="${x2}" cy="${y(b)}" r="7" fill="${ink}"/>
+  <text x="${x1}" y="${y(a)-14}" fill="${ink}" font-size="14" font-weight="700" text-anchor="start">${esc(F(a))}</text>
+  <text x="${x2}" y="${y(b)-14}" fill="${ink}" font-size="14" font-weight="700" text-anchor="end">${esc(F(b))}</text>
+  <text x="${(x1+x2)/2}" y="${bot+30}" fill="${ink}" fill-opacity=".7" font-size="13" text-anchor="middle">${esc(F(d,2))} m · ${esc(F(i,2))} %</text>`;
+}
+const rro=new ResizeObserver(drawRamp);rro.observe($('r_svg'));
+
+/* ---------- corte e aterro ---------- */
+function calcCA(){const t=P($('c_t').value),p=P($('c_p').value),h=p-t;const o=$('c_out');
+  if(!isFinite(h)){o.textContent='–';o.className='big';$('c_sub').textContent='';$('c_lbl').textContent='Resultado';return;}
+  $('c_lbl').textContent=h>0?'Aterro':h<0?'Corte':'No greide';o.textContent=F(Math.abs(h))+' m';o.className='big '+(h>0?'y':h<0?'bad':'ok');
+  $('c_sub').textContent=h===0?'Cota de terreno igual à de projeto':(h>0?'Subir ':'Rebaixar ')+F(Math.abs(h)*100,1)+' cm';}
+
+/* ---------- volumes ---------- */
+let vrows=[{e:'10',c:'12,40',a:'0'},{e:'11',c:'8,75',a:'1,20'},{e:'12',c:'3,10',a:'6,85'},{e:'12+10',c:'0',a:'11,30'},{e:'13',c:'0',a:'9,60'}];
+try{const v=JSON.parse(localStorage.getItem('tc-vol')||'null');if(Array.isArray(v)&&v.length)vrows=v;}catch(e){}
+function renderVol(){
+  const g=$('v_grid');
+  g.innerHTML='<div class="h"><span>Estaca</span><span class="num">Área corte (m²)</span><span class="num">Área aterro (m²)</span><span class="num">Vol. corte (m³)</span><span class="num">Vol. aterro (m³)</span><span></span></div>'+
+  vrows.map((r,i)=>`<div class="r" data-i="${i}"><span class="c"><b>Estaca</b><input value="${esc(r.e)}" data-k="e"></span><span class="c"><b>Área corte (m²)</b><input inputmode="decimal" value="${esc(r.c)}" data-k="c"></span><span class="c"><b>Área aterro (m²)</b><input inputmode="decimal" value="${esc(r.a)}" data-k="a"></span><span class="c num"><b>Vol. corte</b><span class="calc" data-o="vc"></span></span><span class="c num"><b>Vol. aterro</b><span class="calc" data-o="va"></span></span><span class="c"><button class="x" data-del="${i}" aria-label="Remover seção">×</button></span></div>`).join('');
+  calcVol();
+}
+function calcVol(){
+  const t=P($('v_e').value),f=P($('v_f').value);let tc=0,ta=0,ok=true;
+  vrows.forEach((r,i)=>{const row=$('v_grid').querySelector(`.r[data-i="${i}"]`);if(!row)return;
+    let vc=NaN,va=NaN;if(i>0){const p=vrows[i-1];const d=est2m(r.e,t)-est2m(p.e,t);
+      vc=(P(p.c)+P(r.c))/2*d;va=(P(p.a)+P(r.a))/2*d;if(isFinite(vc))tc+=vc;else ok=false;if(isFinite(va))ta+=va;else ok=false;}
+    row.querySelector('[data-o=vc]').textContent=i?F(vc,2):'—';row.querySelector('[data-o=va]').textContent=i?F(va,2):'—';});
+  const solto=tc*(isFinite(f)?f:1),saldo=tc-ta;
+  $('v_sum').innerHTML=`<div><span>Corte geométrico</span><b>${esc(F(tc,1))} m³</b></div><div><span>Corte solto (× ${esc(F(f,2))})</span><b>${esc(F(solto,1))} m³</b></div><div><span>Aterro</span><b>${esc(F(ta,1))} m³</b></div><div class="${saldo>=0?'okc':'badc'}"><span>${saldo>=0?'Sobra de corte':'Falta material'}</span><b>${esc(F(Math.abs(saldo),1))} m³</b></div>`+(ok?'':'<div><span>Atenção</span><b style="font-size:18px">confira as linhas</b></div>');
+  try{localStorage.setItem('tc-vol',JSON.stringify(vrows))}catch(e){}
+}
+$('v_grid').addEventListener('input',e=>{const r=e.target.closest('.r');if(!r)return;vrows[+r.dataset.i][e.target.dataset.k]=e.target.value;calcVol();});
+$('v_grid').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;vrows.splice(+b.dataset.del,1);if(!vrows.length)vrows.push({e:'0',c:'',a:''});renderVol();});
+$('v_add').addEventListener('click',()=>{const t=P($('v_e').value)||20;const last=vrows[vrows.length-1];const m=est2m(last?last.e:'0',t);vrows.push({e:last?m2est(m+t,t).replace(/\+0,00$/,''):'0',c:'',a:''});renderVol();
+  const ins=$('v_grid').querySelectorAll('.r:last-child input');ins[1]&&ins[1].focus();});
+
+/* ---------- coordenadas ---------- */
+function calcCoord(){
+  const e1=P($('k_e1').value),n1=P($('k_n1').value),e2=P($('k_e2').value),n2=P($('k_n2').value);const dE=e2-e1,dN=n2-n1;const d=Math.hypot(dE,dN);
+  let az=Math.atan2(dE,dN)*180/Math.PI;if(az<0)az+=360;
+  $('k_d').textContent=isFinite(d)?F(d)+' m':'–';$('k_az').textContent=isFinite(az)&&d?'Azimute '+gms(az)+'  ·  ΔE '+F(dE)+'  ·  ΔN '+F(dN):'';
+  const e=P($('l_e').value),n=P($('l_n').value),a=parseAng($('l_az').value)*Math.PI/180,L=P($('l_d').value);
+  const E=e+L*Math.sin(a),N=n+L*Math.cos(a);
+  $('l_out').textContent=isFinite(E)&&isFinite(N)?'E '+F(E)+'\nN '+F(N):'–';$('l_out').style.whiteSpace='pre';
+  $('l_sub').textContent=isFinite(a)?'Azimute usado: '+gms(a*180/Math.PI):'';
+}
+
+/* ---------- estaca e ângulo ---------- */
+function calcEst(){const t=P($('e_t').value);const m=est2m($('e_s').value,t);$('e_out').textContent=isFinite(m)?F(m,2)+' m':'–';
+  $('m_out').textContent=m2est(P($('m_d').value),t);}
+function calcAng(){$('a_out').textContent=gms(P($('a_d').value));const g=parseAng($('g_s').value);$('g_out').textContent=isFinite(g)?F(g,6)+'°':'–';}
+
+function calcAll(){calcRamp();calcCA();calcVol();calcCoord();calcEst();calcAng();}
+$('calc').addEventListener('input',e=>{if(e.target.closest('#v_grid'))return;calcAll();});
+
+/* ===================== RELATÓRIO ===================== */
+const DB={db:null,mem:{},
+  async open(){try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('topocontrole',1);r.onupgradeneeded=()=>r.result.createObjectStore('reports',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}catch(e){this.db=null;}},
+  tx(m){return this.db.transaction('reports',m).objectStore('reports');},
+  async all(){if(!this.db)return Object.values(this.mem);return new Promise(r=>{const q=this.tx('readonly').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([]);});},
+  async put(o){if(!this.db){this.mem[o.id]=o;return;}return new Promise(r=>{const q=this.tx('readwrite').put(o);q.onsuccess=r;q.onerror=r;});},
+  async del(id){if(!this.db){delete this.mem[id];return;}return new Promise(r=>{const q=this.tx('readwrite').delete(id);q.onsuccess=r;q.onerror=r;});}
+};
+const COLS={
+  comp:{in:[['est','Estaca'],['pos','Posição'],['dc','Dens. campo (g/cm³)',1],['dm','Dens. máx. (g/cm³)',1],['hc','Umid. campo (%)',1],['ho','Umid. ótima (%)',1]],out:[['gc','GC (%)'],['dh','Δh (%)'],['st','Situação']]},
+  cota:{in:[['est','Estaca'],['pos','Posição'],['cp','Cota projeto (m)',1],['cm','Cota medida (m)',1]],out:[['df','Dif. (mm)'],['st','Situação']]},
+  esp:{in:[['est','Estaca'],['pos','Posição'],['ep','Projetada (cm)',1],['em','Medida (cm)',1]],out:[['df','Dif. (cm)'],['st','Situação']]}
+};
+function evalRow(kind,r,s){
+  if(kind==='comp'){const gc=P(r.dc)/P(r.dm)*100,dh=P(r.hc)-P(r.ho);if(!isFinite(gc)||!isFinite(dh))return{gc:NaN,dh:NaN,st:null};
+    return{gc,dh,st:gc>=P(s.gc)-1e-9&&Math.abs(dh)<=P(s.dh)+1e-9};}
+  if(kind==='cota'){const df=(P(r.cm)-P(r.cp))*1000;if(!isFinite(df))return{df:NaN,st:null};return{df,st:Math.abs(df)<=P(s.tc)+1e-9};}
+  const df=P(r.em)-P(r.ep);if(!isFinite(df))return{df:NaN,st:null};return{df,st:df>=-P(s.te)-1e-9};
+}
+function sample(){return{id:uid(),sample:true,head:{obra:'Duplicação da rodovia – Lote 2',trecho:'Pista direita, km 14,2 ao km 14,6',camada:'Base',data:today(),ei:'710',ef:'730',resp:'',equipe:'Equipe de laboratório 1'},
+  spec:{gc:'100',dh:'2',tc:'20',te:'1'},
+  comp:[{est:'710',pos:'LD',dc:'2,215',dm:'2,198',hc:'6,1',ho:'6,4'},{est:'715',pos:'Eixo',dc:'2,189',dm:'2,198',hc:'7,2',ho:'6,4'},{est:'720',pos:'LE',dc:'2,206',dm:'2,198',hc:'5,3',ho:'6,4'},{est:'725',pos:'LD',dc:'2,161',dm:'2,198',hc:'6,9',ho:'6,4'}],
+  cota:[{est:'710',pos:'LD',cp:'812,450',cm:'812,462'},{est:'710',pos:'Eixo',cp:'812,540',cm:'812,531'},{est:'715',pos:'LE',cp:'811,880',cm:'811,853'},{est:'720',pos:'Eixo',cp:'811,320',cm:'811,329'}],
+  esp:[{est:'710',pos:'LD',ep:'15',em:'15,4'},{est:'715',pos:'Eixo',ep:'15',em:'14,2'},{est:'720',pos:'LE',ep:'15',em:'13,6'}],
+  fotos:[],obs:'Serviço executado com tempo bom. Estacas 715 (eixo) e 725 (LD) abaixo do GC mínimo: recompactar e repetir o ensaio. Corrigir cota na estaca 715 LE e espessura na estaca 720 LE.',updated:Date.now()};}
+function blank(){return{id:uid(),head:{obra:'',trecho:'',camada:'Base',data:today(),ei:'',ef:'',resp:'',equipe:''},spec:{gc:'100',dh:'2',tc:'20',te:'1'},
+  comp:[{}],cota:[{}],esp:[{}],fotos:[],obs:'',updated:Date.now()};}
+
+let R=null,saveT=0;
+function save(){clearTimeout(saveT);saveT=setTimeout(async()=>{R.updated=Date.now();await DB.put(R);try{localStorage.setItem('tc-cur',R.id)}catch(e){}listSaved();},400);}
+function msg(t,cls){$('msg').textContent=t;$('msg').className='msg '+(cls||'');}
+
+function renderGrid(kind){
+  const c=COLS[kind],g=$('g_'+kind);
+  g.innerHTML='<div class="h">'+c.in.map(x=>`<span class="${x[2]?'num':''}">${esc(x[1])}</span>`).join('')+c.out.map(x=>`<span class="${x[0]==='st'?'':'num'}">${esc(x[1])}</span>`).join('')+'<span></span></div>'+
+  R[kind].map((r,i)=>`<div class="r" data-i="${i}">`+c.in.map(x=>`<span class="c"><b>${esc(x[1])}</b><input ${x[2]?'inputmode="decimal"':''} data-k="${x[0]}" value="${esc(r[x[0]]??'')}"></span>`).join('')+
+    c.out.map(x=>`<span class="c ${x[0]==='st'?'':'num'}"><b>${esc(x[1])}</b><span class="calc" data-o="${x[0]}"></span></span>`).join('')+
+    `<span class="c"><button class="x" data-del="${i}" aria-label="Remover linha">×</button></span></div>`).join('');
+  updGrid(kind);
+}
+function updGrid(kind){
+  $('g_'+kind).querySelectorAll('.r').forEach(row=>{const r=R[kind][+row.dataset.i];const v=evalRow(kind,r,R.spec);
+    for(const k in v){const el=row.querySelector(`[data-o="${k}"]`);if(!el)continue;
+      if(k==='st'){el.innerHTML=v.st===null?'':`<span class="pill ${v.st?'ok':'bad'}">${v.st?'Aprovado':'Reprovado'}</span>`;}
+      else el.textContent=isFinite(v[k])?(k==='df'&&kind==='cota'?(v[k]>0?'+':'')+F(v[k],0):(k==='gc'?F(v[k],1):(v[k]>0?'+':'')+F(v[k],1))):'–';}});
+  summary();
+}
+function summary(){let ok=0,bad=0;['comp','cota','esp'].forEach(k=>R[k].forEach(r=>{const s=evalRow(k,r,R.spec).st;if(s===true)ok++;else if(s===false)bad++;}));
+  $('r_sum').innerHTML=`<div><span>Verificações</span><b>${ok+bad}</b></div><div class="okc"><span>Aprovadas</span><b>${ok}</b></div><div class="badc"><span>Reprovadas</span><b>${bad}</b></div>`;}
+function renderPhotos(){$('photos').innerHTML=R.fotos.map((f,i)=>`<div class="photo" data-i="${i}"><img src="${f.src}" alt="Foto ${i+1}"><input placeholder="Legenda" value="${esc(f.leg)}" data-leg="${i}"><button class="x" data-pdel="${i}" aria-label="Remover foto">×</button></div>`).join('');
+  $('noPhotos').hidden=R.fotos.length>0;}
+function renderReport(){
+  document.querySelectorAll('[data-h]').forEach(el=>el.value=R.head[el.dataset.h]??'');
+  document.querySelectorAll('[data-s]').forEach(el=>el.value=R.spec[el.dataset.s]??'');
+  $('obs').value=R.obs||'';$('sampleNote').hidden=!R.sample;
+  ['comp','cota','esp'].forEach(renderGrid);renderPhotos();msg('');
+}
+$('rel').addEventListener('input',e=>{const t=e.target;if(!R)return;
+  if(t.dataset.h){R.head[t.dataset.h]=t.value;}
+  else if(t.dataset.s){R.spec[t.dataset.s]=t.value;['comp','cota','esp'].forEach(updGrid);}
+  else if(t.id==='obs'){R.obs=t.value;}
+  else if(t.dataset.leg!==undefined){R.fotos[+t.dataset.leg].leg=t.value;}
+  else{const g=t.closest('.grid'),row=t.closest('.r');if(g&&row&&t.dataset.k){const kind=g.id.slice(2);R[kind][+row.dataset.i][t.dataset.k]=t.value;updGrid(kind);}else return;}
+  if(R.sample){R.sample=false;$('sampleNote').hidden=true;}
+  save();});
+$('rel').addEventListener('change',e=>{if(e.target.dataset.h){R.head[e.target.dataset.h]=e.target.value;save();}});
+$('rel').addEventListener('click',e=>{
+  const a=e.target.closest('[data-add]');if(a){const k=a.dataset.add;const last=R[k][R[k].length-1]||{};R[k].push({pos:last.pos||'',dm:last.dm||'',ho:last.ho||'',ep:last.ep||''});renderGrid(k);save();
+    const rows=$('g_'+k).querySelectorAll('.r');const inp=rows[rows.length-1]&&rows[rows.length-1].querySelector('input');inp&&inp.focus();return;}
+  const d=e.target.closest('.grid [data-del]');if(d){const kind=d.closest('.grid').id.slice(2);R[kind].splice(+d.dataset.del,1);if(!R[kind].length)R[kind].push({});renderGrid(kind);save();return;}
+  const p=e.target.closest('[data-pdel]');if(p){R.fotos.splice(+p.dataset.pdel,1);renderPhotos();save();}
+});
+function shrink(file){return new Promise(res=>{const img=new Image();const url=URL.createObjectURL(file);img.onload=()=>{const M=1280,k=Math.min(1,M/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  res({src:c.toDataURL('image/jpeg',.75),w:c.width,h:c.height,leg:''});};img.onerror=()=>{URL.revokeObjectURL(url);res(null);};img.src=url;});}
+$('photoIn').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';msg('Processando '+fs.length+' foto(s)...');
+  for(const f of fs){const o=await shrink(f);if(o)R.fotos.push(o);}renderPhotos();save();msg(fs.length+' foto(s) adicionada(s).','ok');});
+
+$('newBtn').addEventListener('click',async()=>{R=blank();await DB.put(R);renderReport();save();msg('Relatório novo criado.','ok');window.scrollTo({top:0,behavior:'smooth'});});
+$('dupBtn').addEventListener('click',async()=>{const c=JSON.parse(JSON.stringify(R));c.id=uid();c.sample=false;c.head.data=today();c.fotos=[];c.comp=c.comp.map(r=>({pos:r.pos,dm:r.dm,ho:r.ho}));c.cota=[{}];c.esp=c.esp.map(r=>({pos:r.pos,ep:r.ep}));c.obs='';
+  R=c;await DB.put(R);renderReport();save();msg('Cópia criada com a mesma obra e especificação. Preencha os novos ensaios.','ok');window.scrollTo({top:0,behavior:'smooth'});});
+
+async function listSaved(){const all=(await DB.all()).sort((a,b)=>b.updated-a.updated);
+  $('saved').innerHTML=all.length?all.map(r=>`<li><div><strong>${esc(r.head.camada)} · Est. ${esc(r.head.ei||'?')} a ${esc(r.head.ef||'?')}</strong><small>${esc(r.head.obra||'Sem nome')} · ${esc(r.head.data||'')}${r.id===R.id?' · aberto agora':''}</small></div><div style="display:flex;gap:8px"><button class="btn ghost sm" data-open="${esc(r.id)}">Abrir</button><button class="btn ghost sm" data-rm="${esc(r.id)}">Excluir</button></div></li>`).join(''):'<li>Nenhum relatório salvo ainda.</li>';}
+$('saved').addEventListener('click',async e=>{const o=e.target.closest('[data-open]');if(o){const r=(await DB.all()).find(x=>x.id===o.dataset.open);if(r){R=r;renderReport();listSaved();msg('Relatório aberto.','ok');window.scrollTo({top:0,behavior:'smooth'});}return;}
+  const d=e.target.closest('[data-rm]');if(d){if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent='Confirmar?';setTimeout(()=>{if(d.isConnected){d.dataset.sure='';d.textContent='Excluir';}},3000);return;}
+    await DB.del(d.dataset.rm);if(d.dataset.rm===R.id){R=blank();await DB.put(R);renderReport();}listSaved();msg('Relatório excluído.','ok');}});
+
+/* ---------- PDF ---------- */
+let DL=null;
+try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{DL=d;}).catch(()=>{});}catch(e){}
+function pdfReady(){const ok=!!(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API.autoTable);$('pdfBtn').disabled=!ok;if(!ok)$('pdfBtn').textContent='Carregando gerador de PDF...';else $('pdfBtn').textContent='Gerar PDF';return ok;}
+function brDate(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?m[3]+'/'+m[2]+'/'+m[1]:(s||'');}
+function makePDF(){
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const W=210,M=14;const h=R.head,s=R.spec;
+  doc.setFillColor(35,38,43);doc.rect(0,0,W,24,'F');doc.setFillColor(255,194,26);doc.rect(0,24,W,2,'F');
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text('Relatório de Controle Tecnológico',M,11);
+  doc.setFontSize(11);doc.setFont('helvetica','normal');doc.text('Camada: '+(h.camada||'')+'   ·   Data: '+brDate(h.data),M,18);
+  doc.setTextColor(30,30,30);
+  doc.autoTable({startY:31,theme:'grid',styles:{fontSize:9,cellPadding:1.8},columnStyles:{0:{fontStyle:'bold',cellWidth:34,fillColor:[242,242,239]},2:{fontStyle:'bold',cellWidth:34,fillColor:[242,242,239]}},
+    body:[['Obra',h.obra||'','Trecho',h.trecho||''],['Estaca inicial',h.ei||'','Estaca final',h.ef||''],['Responsável',h.resp||'','Equipe',h.equipe||''],
+      ['GC mínimo',(s.gc||'')+' %','Desvio de umidade','± '+(s.dh||'')+' %'],['Tolerância de cota','± '+(s.tc||'')+' mm','Tolerância de espessura','- '+(s.te||'')+' cm']]});
+  const section=(title,kind)=>{const rows=R[kind].filter(r=>Object.values(r).some(v=>String(v||'').trim()));if(!rows.length)return;const c=COLS[kind];
+    let y=doc.lastAutoTable.finalY+8;if(y>260){doc.addPage();y=18;}doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(title,M,y);
+    const body=rows.map(r=>{const v=evalRow(kind,r,s);const out=c.out.map(([k])=>k==='st'?(v.st===null?'':v.st?'Aprovado':'Reprovado'):(isFinite(v[k])?(k==='gc'?F(v[k],1):k==='df'&&kind==='cota'?(v[k]>0?'+':'')+F(v[k],0):(v[k]>0?'+':'')+F(v[k],1)):''));return c.in.map(([k])=>r[k]||'').concat(out);});
+    doc.autoTable({startY:y+3,head:[c.in.map(x=>x[1]).concat(c.out.map(x=>x[1])).map(t=>t.replace('Δh','Desv. umid.').replace('³','3'))],body,theme:'striped',styles:{fontSize:8.5,cellPadding:1.6,halign:'center'},headStyles:{fillColor:[35,38,43],textColor:255},
+      didParseCell:d=>{if(d.section==='body'&&d.column.index===body[0].length-1){if(d.cell.raw==='Aprovado'){d.cell.styles.textColor=[27,138,74];d.cell.styles.fontStyle='bold';}if(d.cell.raw==='Reprovado'){d.cell.styles.textColor=[199,53,53];d.cell.styles.fontStyle='bold';}}}});};
+  section('Compactação','comp');section('Cotas (nivelamento)','cota');section('Espessura','esp');
+  let ok=0,bad=0;['comp','cota','esp'].forEach(k=>R[k].forEach(r=>{const st=evalRow(k,r,s).st;if(st===true)ok++;else if(st===false)bad++;}));
+  let y=doc.lastAutoTable.finalY+8;if(y>265){doc.addPage();y=18;}
+  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(`Resumo: ${ok+bad} verificações · ${ok} aprovadas · ${bad} reprovadas`,M,y);y+=8;
+  if((R.obs||'').trim()){doc.setFontSize(12);doc.text('Observações',M,y);y+=5;doc.setFont('helvetica','normal');doc.setFontSize(10);const ls=doc.splitTextToSize(R.obs,W-2*M);
+    ls.forEach(l=>{if(y>280){doc.addPage();y=18;}doc.text(l,M,y);y+=5;});y+=3;}
+  if(R.fotos.length){if(y>230){doc.addPage();y=18;}doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text('Registro fotográfico',M,y);y+=4;
+    const cw=(W-2*M-6)/2;let col=0,rowH=0;
+    R.fotos.forEach((f,i)=>{const ih=Math.min(cw*f.h/f.w,70);const iw=ih*f.w/f.h;if(y+ih+10>285){doc.addPage();y=18;col=0;}
+      const x=M+col*(cw+6)+(cw-iw)/2;try{doc.addImage(f.src,'JPEG',x,y,iw,ih);}catch(e){}
+      doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(doc.splitTextToSize('Foto '+(i+1)+(f.leg?': '+f.leg:''),cw),M+col*(cw+6),y+ih+4);
+      rowH=Math.max(rowH,ih+10);col++;if(col===2){col=0;y+=rowH;rowH=0;}});if(col)y+=rowH;}
+  y+=14;if(y>270){doc.addPage();y=40;}doc.setDrawColor(120);doc.line(M,y,M+75,y);doc.line(W-M-75,y,W-M,y);doc.setFontSize(9);doc.setFont('helvetica','normal');
+  doc.text('Responsável técnico'+(h.resp?' – '+h.resp:''),M,y+5);doc.text('Fiscalização',W-M-75,y+5);
+  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(120);doc.text('TopoControle · página '+i+' de '+n,W-M,292,{align:'right'});}
+  return doc;
+}
+$('pdfBtn').addEventListener('click',async()=>{if(!pdfReady())return;let doc;try{doc=makePDF();}catch(e){msg('Não foi possível montar o PDF: '+e.message,'bad');return;}
+  const name=('Relatorio '+(R.head.camada||'')+' '+(R.head.ei||'')+'-'+(R.head.ef||'')+' '+(R.head.data||'')).replace(/[^\p{L}\p{N} _.-]/gu,'').replace(/\s+/g,' ').trim()+'.pdf';
+  if(DL){try{await DL.save({filename:name,data:doc.output('blob')});msg('PDF salvo: '+name,'ok');}catch(e){msg(e&&e.code==='declined'?'Download cancelado.':'Não foi possível baixar aqui ('+(e&&e.code||'erro')+').','bad');}}
+  else{try{doc.save(name);msg('PDF gerado: '+name,'ok');}catch(e){msg('Não foi possível baixar o PDF neste navegador.','bad');}}});
+
+
+/* ---------- chave de acesso ---------- */
+const LIC=new Set(["cd7e1319d14f82af6bb75347b05dc5455e66de74bb1828651d75b689b8748892", "0da1423f8cac5315307c76df7cab87d14dc9d612fa63e6d665a75e3284ee73f6", "de82289290bb8b05787fb9bf8ed0d9675f5a8fe75c54eddb4a22f67d64f1c949", "49b48be0455fbe2d575dc1fbb106122c7d71bdadab3dd75d017c0231dba5d94d", "c8fcf040df6556ef32122e2d3df75aaafd52d78a7607b5f3e58a409a77acb6b8", "fc3ab7759596b73800b3ba66c5646d1dc3f2476a026118ff4b986e8aa4a8cf43", "3831f8cbf6326c67d37d6cb6b0f095d04fc7e994d22064016aa18b529e97add2", "5cdeb3fb364fdb3568930566c11e58996c7abd4681a2c5509a8e73163c965247", "b2d9b8c8f020aac1b03fd24b3054e57b084374741677085e07dbd9d319bf47a8", "5742caaa1c254e00e73be03dcece91e3034d8b172b0b2f2b7f3139727a84f324", "a39ae83045e7c7221d568902ace20f9ff9a1d28d5ec4320aa7a044c00d60d46b", "90170f6308afde551e5a848caeb471333a0ebe0df58a7c0fdbd5010845c1a1e7", "d3ef0109a192fa37114da2a17b9929a950e6950e9d3ee745a10eaf1ab32401aa", "1bb437d37b37f3cd18982a6193508dafbe8fd189ede160719f8503ea66b05bf9", "1970535a289bfb9b465aef3ebb8dd83d3ee6c56e96e5c9d8655210b05c9c44bd", "b712b9cdddd496b8a86ca0e5f44c51df392cfbba2d3cecf0ec16d2163caf07c4", "6b725a503bce9fbb33c9872173daa31524cbbecb6b9b144e5648f4096301ab31", "38900a8313f35480d28558594be9063a2687b488c3f86d26b0c77606c981d2f3", "57f92b0e97198ce8a8ae1cc01909e09e3d359d5ea721ab36baf0f8177041f841", "4401ab47c9f941dd8dfc38074ff23249fb8d31fb74dde6a30d2e855f9332f31d", "95455bf5bfd45746e6176580393af0f40c7f1581ceb94d6dbc4e47d9f2e606d9", "74ea180ffb7f64bdc4e47cd6747b58e24dd6c5739bee7bb5417101859afaf32e", "26265037f9278beafc63391aa3fc56c074b3ce706cb1107ff056fc8a0fab671d", "ebc3459db4393981ed4f54dc6df83044a44bff2371000192db19d7eec7238d09", "735247639913fb6b3f14a8405d78518460e3fd3b74cc51c048242643a39c7da8", "c1017c02049e347c6da1dd6c933755f365de480db2a668df58bb9c776f5cee67", "ffafc82a10a99ca4a55328ee6083e580a737a6a0ac3dd0b86c4743609f8f9f6b", "e838167a22ec7425cc75b930b27c7eb2c6d60e83dc2c8ca06057130bf163e432", "f67f3a4f30c44c0c045237a3c0f02cc22fef3c095ad9f251909efce4c50c1171", "2603206e25d39e42b6f68b0c6d0197ece4e229e09f9c34975b196c4701a14994", "541bcd8485e9817411b79b6f59504a05a37cb818cd44a34e3f86a54fe304915f", "489d15bb6a85f9fb18e669fbf003ec59c5549089d522e058d17b189411709fec", "640e7376aaf5246aee8c20bc6d13aefdb2af9b0f1d4672e803f7f759d82334c8", "089a19587d24bbc8e18105539f075097e630fd293867751cc4d0aef66efdb228", "737c217b1b8ccc9156fe9610c88092992860f4215adbed5aae5a32af51e275a9", "21cbba0016029fbfc697d66a570af5742fedd79a1929da7d754512e6c3167b8f", "0873d0ef07d3c48e9eb63c59972273af3b37d2ab18f7f8e9f1c1f9b996e4e32e", "33f841fb52d555be453713a6960745195c22ae68589c811613f5168598ee1025", "4cd6042b4d9311f5afd8e09a93dcb70fecd46a20626e7b2a4395735511eadc33", "dcd08477c2c46ec82ee6789401ef6cccb57ad767c3301dee4f88664798f2819d", "ee7d0a28c24956c640855c5b4e698336b4200f722e08699b91a6c2feb0e08f65", "24342f7f2cea5945f6e15e94063b287d7f4ca1dad7a87912e851982a4a1ff32c", "b6973675ef04365e5580cee54dab1218fb9248b3a5d189f0ec8e4b70e0e6f6a4", "a275afff05ba06b9489863887af8d7e202d54c819fe66596c193ebfce302d91e", "616ef6f7bfc21d1d52b9458bec3df244cc757889e65f51475fe92505130dcddf", "bdb408559d7b1429c1872cbbd44053726b5ab71946af7fc48a651aa87b323026", "9230026518ced5d45b5e17c55635f70a828724103acba383c4101dd12f088047", "e7ee5663bc20e3eb536fe01899b50761aa5ded47c5bc9dfb4d0795d64e5c6a16", "a915f61ad406ed0d97000b2999f098ce3ab1e2339ca5ce97028129fc6959be87", "af273383fd3f62e2e7e698d1a955019cd35b0132bd945437f37d6f7dfd8dbfb1", "fce4ed65a45e38845d31617b26cb9f971671b9c6329e01b454e485c7ce15c535", "984d2a5ef9d092ed721ff39fb25280b7ff1c79bac2459e1954abc894c65c83c6", "378a40a9c0dd5a9c7b61fe7c50c061a2a40e8036fef7f004a7989f805309addf", "320558e63f403ef27d97ee24f693645a88e080991ce4ddd29a2456c46b927c51", "6bd8b4228873fdf73e959f089bec60be6f1d226f1ad6c31d6f1ac860e6043fa8", "e51f64d57465082104b658475d9b916c79f352d774151c7ee3e0394dfea51da0", "6f36e83a62375e4937e04ef7b526a5eaa4e2f768551510efa752691c9e5f569a", "38144918b6d28ec35c5d141c502935013ffff019bd2b55f072b2cd527a9b51fd", "c138f5f6da80c1cf12cf9f53f8972841ff5922937eeb463d382714d85a868ef4", "9ce034e2bc13ac78eff8edbbb57d98d692688ff4ad6407f7232946dfe320a772", "704daf1812f8ebba80f4e9963ac43d2c8043de83357b16ab1cedad1bfcab7308", "489b2fb2922a5bad91e765441bbc03a481cfeb4926dddc3db3374adc733600ba", "fec303b61ed8215e6546e85d9e6edb496ffb6f9832a9108003809624a875db6d", "8cc4a189c38b3760800dc3480dbd78273d3d55ba65f154e8067883fb1f6ccf63", "99f756313788a7ae0584af5d9ddd8643e23136c3918e86157cb6f959a05230ad", "6230ff5eca6ee8d953f280845d7d5c8e07cc856547fc39826033c59f0a662316", "df70f9924a9b228eaf285450311fed0d85eb4221f9b56cac46f7c6ec6f76ae7e", "ccb552e0f86b0955d2610d1ba6a331c243795497d57b1a4de833162776f3278c", "a592531abe4d666905b210da1a6328e24d11aed1cfdef064c1d83a63349974f1", "45f8eb421524cce7dd5e4ef3342337691e3f32e0a8f82091222a0ff697faa21e", "13b59552ea82856a38e26c8c60dfa743f7fe0ae645ece86b6f8e5851c1cd6b8c", "426ffb0effa1aee735ceb99dafeb3ade8d912ba07acdb62a3281cc3f6bc96691", "76e16c5c6ce6805a46ca7c79aa91c9cf2996e1250b13e1a979c2d60fb9707ae1", "55df3a34329fce3007b05054d8b7f348d2784246cd831030b7a892c8dc564271", "f154631521068800a85f84fa69b875e3e0fe3f420cfaaca0933c787489919521", "a2b9ae4348af864e09a175a0fa2535a0bd84d4c654519a9e228a2ae2e94b1f92", "86dbbde27d52b2fe068d04e1e82213c55792444122459bf2682ceb90f3f8f5df", "7db8973b52915afa88e5d4b1241db44f71cc5789e7f71c674d2d883048f5a905", "dc862ab6853d935122c8a6c43dfeba3e8f149b22a21f2b51a06a50690f8f55e5", "1d3e916ee116a4c34d91ff4963478a2d1d7a2cc75a3f5728f88ac7174ab45a23", "e1bd4d00b31c19e1f754652d9f27ba2d834030854b3618d2dd270c2f7330f5f2", "7a5ce6bc7aeba4c17731631f62a54944ea3d04dfeba6b89d4c3b5afe5f2672c2", "ad6c880dd68e85cba40453882614ad01ddb90f86d3151a75c6973885e07ad170", "32e5c48b3621299775e96373b530a247dad584b9f4e1079a9a37257c4a4bdf39", "c69a1dbcadee6777371be816775a8ef72652d5563bd018df5080b01e7c75f96e", "e2817b69de421ae2f339ad0253d494eebab31954a96727a1e30eba701d1c24e8", "e782e2bb7fe67bb8182007ae5aa01dd980ae06ffca3e0a75c48b194232b43280", "46d32b0ebeb9bed998b08ce88ea4c1ad86e14950f6d0ca802ac7bced308e5844", "aaffbdd2374c7d434251eecb5222b310942fbcb459f1d0771d9f6edcefb7faea", "044bc50f07ab7d94f7255c74c0d01f772aa90d3d37e0cdc61dff079e73e741b1", "7ec6bb7d3ec378fcbff82c5ee3c6040930878c680b29a9fc9dda09ee027c8d26", "a1ed6d028c3e8f8816902a8084ef7d0d2968d53858d405fc6017ac9b36f3137c", "430342f8d9d33a25a8b13a4ca3e39663a38b6fef5e25e36aed35b6fbd5a42e12", "f8981928feabbca3bd69cc7b62c055e1a821307c52a310e4e68100ad3465da48", "7c7262ecd7fe39752af5351d28593a56192d322ba3606f5953842984fe578d03", "9ad55528787f86459c25b599d893ff024e8a6bdce273b435c4bd3bd4f433bbc4", "ed62e7aa42419fa7377ead78feee93287fd95e735075e2b4a10c5d535fc9ecbe", "6b608fb64ae54d2ae2e8d628d426cd54df49b9afde6b7cf1fb42a91e2cd020cb", "694fa548701df4835611ace12db5b1fba47065c811ce65b03523bb5a04e75022", "d3df2116d23f8a4b5cae7ec6f4e9905fb367edeea35631406dccff8d91207a74", "4ce1820953c2f565a9cb6431a73f29ffa5168f9d63f928c51c3e3e4b88cb1fe4", "219045f59a7c9ecee52d8f9bc8486322318c9e47778b4892b17f820bce31973f", "24f60232a0903b931f5c2f5f55d534696bedcfd604c4da1c3e4f3b9301242c12", "a06b6f18761a587d1e00d8407a27bf9c9ba54b3ee7c9e7327951039bbeac6071", "73ca6a5ad31e8148d57ef9b285f315515d69a276b22f2f185bd8966cd634e37d", "f54c6bc032a7925f0a9a5e4a0b6f08e7c085256cbaf6fc5ca16c8ff30b1bc926", "50fd3a45a16ce0a71ee4277c2be3777034a36b5e3b7ea9e601dea402e3813c25", "2d54467fafc33851b214fe04fd809662c33e7055ee12aeb3f01522bc28594325", "847970e8e827833bb7b8565e7d0b68d2402ee146276e3330b99c2a27c58e78f4", "a48198af57c662c20f1a79b152e61833ccbaa22c4d1530803451da200ebc98e4", "ec446d66083e1f26f2cc03792dca972aaab37b250533cfe598a2914892824044", "535cfffd57eb92b33719a3d55b23ed9583ba6d73a7fa131cf000febc526c0cd9", "21e3d3264886e59d4a066cfc7344e95e6167d9d1b5e34b8d1495a453e522b92c", "68184182aa79f54e2bb372745db825d0d150185953670dc6a947d3846c75e0dc", "e020579e518a437ba59ea6ca7318bf792db699eb78c67866fe06cdc8f1a74249", "8e0ce637975af9ecbe5167488f547eb9fa9658b0ef678724c12880674035b192", "aaf7405c4776db1d40337f950a5936192e1ad08518ebb4d46921c5b1f61e87c6", "1c92b2d1df1432df263469d97105bce3c5aae44121b54ea3fb25325fe665b495", "b101b936a04fafbd42b3556e6d901f7c6e6a04087900f6054166c3acee07a9a5", "d021dcc0443306c73dcd0e128ded964b10d2253cacfcfeabbc76e20a16c1c095", "d581c889e4b7947b625b20978c1a86469d507772cdeebfdc9230734b5264ab05", "5e5f385a34ef6b5ea1db0bc97279d393ee8aee146f61d68c67006bca349fa472", "6ebac4c52311045ea20f42cc0bcd1b17238048247181e3e63a051c8d50233a58", "eac68f6b58aca4df99b4e28564b0bc25698efc235f1ff83bcd891ef4f7c65bf5", "ae59736f00402a290ef571017cf3271ae053e0a092fbcc7c480c483cfda6136b", "f531807fde42e9520e34049ec463c9a78cd3316437cd979e6bf6874af75ec756", "c44dc0d8c98a0fc46e13a2dab6ccfd716d5504f93ecb35dc902ce119dd450398", "2d8d6511405d9caa15e7aa579f07853364e6339d6400fe8a14ea94040b703b11", "c278dadeacddbb430baffe044f7d026a6bafeb67937c8684bbe8115947a30736", "810f78de4326fae0e6139bd80ba8b2ae7e2ee9d842586cb48af24cf8ab96c907", "a755e73cc440dac4ab8f7994afb69eab826270696c3870b50be08bd60ea9eddb", "59e3873b5bb8bfc8191f9bed096037eafce86b46da5d50c1e2a7e232aad8b83c", "c218f4a531d00307c936aac98f46b5ebcdcf108886770110b339fcb3c3ba3b5b", "7ade432ba9df2d211d7d84faa261194d86c218e8890e56f8847e72f961f64263", "fdcfc5818529fc0db36e0c6c8390a8129b7659a3efd452b99b3d75472f5647a7", "8e6a080b76d7ce0efcc9d55b2e1d16b489b5e55ec9587a6b0fb671d6c281fbd2", "8d30f005215fe722d2f9b4e276b289854bfa8a3cc01455553b31cd1980c77c52", "ffea83bafd919155c19ad71849d01f846f0846147f883c4db8fc58214b61387a", "01ff897a7199f3861cc19a3302ff43e57c0c3dfcbdb9bce7210e550de5ba9758", "27ae9c0f76b27b8e63cbe72b21be60a0d30cc920cccd5af802b9caed3fda001f", "ca71d1c46c8a368cf730a0af590017443a76542c53a1230642e1c1a3ae207c49", "d43a3a41d8227b68011d771f704c8fd26ea73d30c959d9bfe8619519d7b7118b", "aca0fb48e111fe6f53fd4d93c8402ed9ce2a23ae2f2e580ab94c36e46b1d6446", "7966764230dd3bde56e8c79867af54b5fb963f0755d1c00f0317f8dbc0082ab3", "1a9ad3f32c1c9e002a87341fbcf645a24f0e1eefaf2090f33c396243136f00ba", "b638f80d4c0557ec687ed4b1264aba628c26ece7a095cd70a94b2cdb9f01c9ca", "a8b16af903ba71cebeb060515056358ea9e1e81ed694a5add36ee5d01c24ccec", "ef367e62df2849e2d9db2bc38af63df3b3932bcaef3ae628f1be34d7e9dcda76", "59e09edab0b7af2f8b5173d543564780caab2b98b66712fba366e545c3ce81b3", "6a66174657a657dfc70d44325e7c7a14204010750641ef94d37851a58cddfeff", "a3de9f9dd95999bf48ab9eddb1923cd24281f853a7255ab0e5943a5d140f95d8", "c42a1e8d075d2bf7622d0de113e023ed8b44e44e92bdc3c086bbf1572afbbf53", "0af20677e4fb79f11352802ae120b776873195f0ef89f120e6958a7d5099bf18", "67dba9331ab287bf4653d726ef0c45866d43c4f17923dc5c1891feb05399efe5", "dca9bacebe39b3ac5a14e8d432ed0a218ac350af40297576c088bab9b0c60665", "fa1d5afec41146652bf4c08112b64fad50a790f017b6a8670a4d4dc9c8c86a01", "59fe86a10e1e9813454affd84dead938839c0f5d149a2330e2ecd2131ca509a8", "d09194b4789b28360873466ac7c7f339630513610d5176da0ebace1ba8f12d39", "715a251097408cd79fcf24ef459320321b80286e312e59d084ddef4613eec294", "e735136dbfda2497a3e87fa372bdeb13fee11a6f4878b0c6cf10d4a55e15c686", "0ed89287a0b34acc077d68ff70bf0af262dbfd8a9ab90ab82b4eb2b9582b5e83", "1fdd1a374335b2eb814f32f37184f616535c7f310006ed9d46db1a339c206b1e", "0cae80d5f5497af2901a7822aafd7f7ad561d3375ea3b03e8ad72d0d3266b0d3", "2ab6dd18fadff712a0179676b5da7f7044306145103f51b106bfd20f4d3c1e3b", "521d4db6df30b3fc384efd5973d25aae9a5179700db57dd40a53589d451c57e8", "9ea34bf65da9169d67979438e911f226e404f11faccbac1dff0330b885d0b8f9", "28b95b800e7b943254917d3185a1038c8cf12424e2306eab8ed136e6b9a173b4", "a9f9a2ee6f8d0add43e64056cf99af3c656ea14b17def66c6d629f00cc280f54", "0a2e31afafb3b91713ff5f4d2c183b38ae43235227f888648700a88fe6594d82", "296044df5d0540712dac40ade714d702278d983f3165d67b91ec25f11a5998c0", "21b6be50377a12615847d5afeb9b8c13ca6a808eeea04979a2bdf517a9ca05a3", "2561c7b740f6ae44f4d7b823f1ff8b3bd3a82fefc8ad1aa241bfd0794601a0b9", "f8e7a738b64cfb3e670865bdf1445dc28435e10b1b6676ddef511f6eda3efcd4", "b00f78838c1dfcb11fe121a1850bb1aa8f0779b0335180cfdd30aa70f57a0d85", "d290546f6506532ee33a4b8c802e485ec7dc75e051b001f28f42d93faedbb954", "c48d46db723d5734434992f6c9df775488d242594519fdce2e8d5f4fa784f8b4", "80c7933fd8f836491dd5016d04761800fafaaed14ffc2587f8bb622b78ad7cb3", "ee59db6dd98d0d7ea95bc630bd3146a81d11deaefe39059055ffa4c3352b4c20", "9b5fbc22d042a0845cca924813928021bc4ab9d786d4bb5bfc8d5089d68dff56", "4fbe94df3a8a15b38a593d2fa02fb8937e5b6d6885c36c4a5debfdb2ed07eeed", "0e9885020df51bb1de739bce7905f406851409b265afc8128642f94b56c4fcd9", "87e364fd0a34eb17339b455fc79ae47f7de6b0a3c100c61e593c29952f70dba7", "d6f14785349d630e150fa0ee4db36769a4a438041cc5623bc5419276affa6112", "5f6c3bbde73c70b74be9fa676f58eb2a2d66bf7bc2a909e06d2b82d63a1868b0", "ac397b10fbb3b6c3d595f57d0dba1e090f28652dd5d7da14e80238c0fee90535", "17d92a450a2e0cf993e55ad63d9d2627af1fd933b98ad7b55b7b0dc6e3d437e2", "5e2233fe6be941fc60deec7d2ef5b748c7d15c9993b1ba93054c44b4d7e80169", "67a5c0734ebe9a41187ae37f62404872bb8734409bcb313fb90dce9cafd4b5cc", "63b1853bcc7b291ec76e862fc18c1785410a5fd23389efb6b240c47c4e8d2e26", "d7aa2efc530da0143674049615509a9695b7d74f315b30372c7143a5891136b9", "4f1433eca8cb7f94f35fe307400145ad1708208635572060f314c04bc598bb62", "2dc4640fd2df26e217a8269e74bd7afae5678bbc3460bc9b33d9144869419bf0", "428666da9cb0900070b9f8b448f5f7bcf7fb781cc64152b1359c04b1443082a8", "fcdfb50dd39010c022430e36f29208c275ac399600b21d9e241229b97dfb8d3c", "03a67da4a7a938d6f8771231fdefbb91b1d88ab4d7527d428c38869c202179d4", "5285bfcb0e5bcaa83da187de1813091fd8baf1010c4547aa08d23ca6b2e255f9", "1eafc5ef1070176ad11e940747040ebf3aa5b944bcc7617c79a2682ead9a478b", "343cfb242a3fe57e0f65d936b7496d2716c3ccb923e5a7724278f4b0072bba5c", "5eb8b1d5db8136501f4778551dcf25f8eca9ee203c1469bf2d28c9a3089d2822", "9b1abfcaf9300c990f3c45db897d597fe6b199e18bc35ee26041c3915e457833", "803b4a73ecedef71ee1e8f9088120b5a404518571156191303f682863d0fcbe3", "88ca3103b1e13ba26b74474afe59cfd3f0ec5e1badcde9b61b843fc68536714e", "cf156384d7e10f027e4344e22f06f54e63c4f2c5c4fe4c735c4dafc3b73aae7c", "0c8b8444d47240649870676e63df3ec0005be44e113396458b0544ef12824763", "0a3613d9a88556ad545269426d207318c6660b52ad9b447abffedd3503a67fc5", "522763edc9ba735b41584704b97aa509c0a8379a3cb6e1ea7c0c7c8efe7eae66", "586c978a7d78c499cca61802df0a065ac3c1beb76869df38944f31a0bf1d6835", "9a15387a5bf1c4af0d2ea28e24b920f351d34e8f0a986ab591fb59757946302b", "d88525d7b22063f7c5dacaa37a35b3b4c3d638edf6e88668c17c3ae7fa27d7a2", "31b1fa8d9f294dc07619dc7cd802564e1cef8699b122e1472d195e86c10ec0c4", "d5787f69ad481d28b27ac086ffc62d79be79e44aef6687050b444a6e8304bd5f", "91b1b0885c2379f77bb2edbfad7708f690b9ac9ab6f52dd5b1848b30ecb3d27f", "dc13feb570c0ef7124004f57f68cbf3e5a662f1a7799c9129e14e68ca4685f74", "af192c6066454f267a26f1639db7d601e98967419a846ba54a2220be49881029", "b2c4fa9040f6718b575908eee1b41e054129d9497ddf35665f32c8a09b775095", "ff9ac7f483595eb5b1a8ece8ac395781dbfd1595c70bbd19b8eec236151a1b07", "a4fa46a18e458f04a9849d3845e3fc68d0da704af697cbce8926baf19d4a8965", "524a3c8994c430b489cdb8f5e7b18ff58116faa8c3e371fa91dfe86a250cba9e", "2c4786a327facb8194cd6d8524fd57bf0ada10f87b2c1d944b32c23654bfe394", "b4821b12f987a52f3c2bf12af5d827f4173efe6798d874e132a748df5e8f0d79", "7d2cdc81d1c1c4791526ec5fe91c40598f533fac2db5eb958b57b19ca4141585", "89cdee4a8167b42ff8dd188bb2acde4ffa93c13cb4b1d4ff12c0927dd0947ef8", "072530354d766c9e85acbf9264c70998b2020537331b904db33c101cf760f341", "efc171b005dd3246b9dc8b09db02d702f798b5f1d5f8f99bf9ac597e5572e985", "aba4dd83e3b0ba89b3229d57363c3c2181e1222eecdb88b6e877104c68c16172", "fb5a1f95312d0b4d1df5ca3ea1f5efdaf24298f926990d3d5a71f3df8ba2a3cd", "f48dfa7e435db5abc6a1c9c2602e3d0855feca42ac6ab1c541e27a9e95e48ce5", "4b7a4ba6a59aa5284e6c1839f6cce8ff482a79f0ae5cfb297103c6494c933044", "c234f8058176fb6a3e06b4be40274b0b725c3a80e187b7af14539628552ecaee", "f63de5d5654152755230d747a9f84ac0a035d07880fe5612fab68fd27a3de83a", "276d10f65290bd349d6edb55b1ce61c503883374d09493688544354f2daa6371", "3f6afa98953cadca96f2fe7fca60375216ff80ffd26cabb3ee5fb3c094d8967f", "914e4b9890f7b89ec9908d0655381e8e4135c7851124bb32d1ffb10afccd21eb", "f5a09155d319bdf2ed3f58c8bad82d34279aedca89fbd80246cc62e89b7c58ae", "3177a969594ddb351462de6efa5b97fa07d06f3910138fec28f8630cbfd1f3cb", "d31fe148682f78b4e8f31c2078e9abbd7eee513b38988c5c66b893d946a86323", "00519b26839c9a9da8f194903bb596b2abaa49d6ea5184135f6d306097711d4b", "6af416cccbacb6602a40c87546e645e0d53932e30cd12845e4d76c405eeae669", "951e4111ae7388c23bcc53ca7a2f3498167b2507f9b643b832e81f8238eae248", "150896a107a7dcb5860fb556a341a8432ae7e39fe554d74610d2483472ff6a5b", "b51249fc7eece0fff806c5d5e87cb8da4f5b6757d3364f5a403f44a54587f35f", "6f927fe17c2d29116f7b35970d3684e45d5e4718ea5154c88c3d8cde47ceba8d", "b7da90942f11b8e34d8a2f5a56c68af2a3491ab9a03c30a29c9d7fda76f2de77", "54710eb0d622b99949cfc341692e8d096082b4491ddabbcdc56adad681b93fc0", "1ace2220955299950b7bc4476ffe309c8b38319e7adcf5a65b7e033d51de4c93", "461d4832fe59fb4f8e49d4fe566645cb7837435b531bee4f54506c5d78ad8125", "c5c655c64c2008e9315afc819dfeeb1f96e28e749832cd89d8d12d336e9f6e64", "34054a857a3dc37f850901f772461098c8d997723655c1a0220a14dbb6be2735", "e708e8dea17cd2cdbf48c002eb0ac244f80fc18812259a1e4659623f1154f6ec", "54df1013ad4c7b901e0fb010850f4e64bed1a46d595b8ce75b9448b378960c3c", "2e5ffe0f119ec38c37b3dadbc3c15003733851b54808ceeebc9429577a6866f1", "96ed70d02a580818914d82368316bc31cd7ab7d060be646720b97c8ada7666a7", "11819e9a6a7be769a5f86ff9387731a8414776510a061e7cbe33be5a23e14ab4", "a426615d75213e9d21d393101fb61330b9369facfe841eef70b694dadc9cc1ad", "b3608a3e741abb7763eb1b4c4908100ab4ee45f869be1b4ac4a04c406770d75a", "c09f1b90d493e793be50b09bb69e4288d436082b412b07094e6ccc5d24704cdd", "389bdfac5ef1bfcc26ad115a59ba13c6b962ea764321f716ad20d327431e5ffe", "9c9f31b8ee95b0d375d3ec77be889bacae2f7a8a150891a35c461a034bc2aa72", "3bd5c6a4771dd83281f52066e5ee7833cfa0a89320496d52c96c71ba9cde53aa", "eb3ba262641ccea06d52beb0b2eda16c0bb13257c54ae458448835022650bb6e", "dd37461f880b3901a97991e50072c2a2a6526f0c83d2005951465d97dcf25a3e", "04f91acf34df69947dc1ae08889f3f4431090402d4ed20f137600c5f486b2996", "32399350fc4c8956e8b1a22b79499e7ac922d6759e36daa0316d1567ec366db6", "bd8e6b46c49e25e6e27227d4a45b13c4287d435c257ba4e9ae194011414db46e", "54f3e7ceb1a41dc0255bb34207b9ac160da1b7b35dd10a2c144429089a532f8e", "80f5d609df524a0b36370cb10b32bd18813735a609a69dfad807a7bfb43cdfee", "3b95679abd4ce4a62214f9455860c1004dad5eeb110e99b18e0bae27971a07aa", "c748b2d6047a0ba13466f3d2b05ca7a31cc9537ccfa05e220afba226fe0e8286", "6bbe8ce736a33d2b3566f5c513b0cd447f01494fe4b33324b94a4c590bb4cde8", "22cf5d30c6cd3255bc411c24720deff03b8bf03c414cc3d665284ed712ee1530", "db0318942c8201dbe4e7e7494d1c0d3969835a3cbabf5289af5b151bd8d112be", "76727bb464aedffab1631ed04ceb8fc2d3e7a82d4ac4d7e3c1fe88ce582ae0ff", "c3c04395f8c881ba7bc60f99a84b4fa858c5a7b3fb114c57253621d1be966e8b", "600a9741406997c6664da412c123c82ea1ebeaa96a2adf3b2a5d121fe11e981d", "f6e569df46b13e6688e06a291e8b5068059cab3ac5ba395b5e41667e2912116d", "b76e5170801b036f1460330608dad3563766e3d2e28f1d855ed793d8db5904b6", "55d252eb69cfcaea615785fe231fa6f27434cfcec753022735b1950241fbb207", "f8e8ff90e69d853206f8548768660bec9be86c784a3e7046f898ea348412425e", "319f9815d2f9879b3b2a0ed207eaaa1118465bd9d61a310315241dea93508d5b", "856951faf49b50e10917eee6798cf4822d4e67355801c53b6ad5079b843a90fd", "b894dab3d1a822abb27fa8e77cfdc564912bcfdb5add01b32916774211335261", "4dd07fb76cf61f5193846e691193579b5b6edd52326cbd0e12f99e1d2bff5b5f", "22d5b974050a5a16f4080c007bc32d4b62c3889e2b952ef2cab1a12e99b884bc", "0730db43d27bbdb7e25300a7c5cc14675aeb540d722fb80f52a10a37b6691364", "c1be3afb5651fa34accf2f4e9a8117a0d5bafd75f055a1aba518f90644825204", "d1bb83be822b55480e0f9b619d8ed3441c44c282da5bee3bf9884babe8ba36a9", "b1dfb0163dd524000cd0807fe88a1afb78f146f8d52e40b5cc1a3aa255c1539c", "6675979b47db6940002acbe31ab06538bf704146fb04509b9f489988a6dc2769", "53ac345d923b1eba1a3c69a3706bb58c48d92c96927961685bd61234bca28d8f", "b5d209b75bd5f2b57420861cce441cc951cbe59e731e6daefce7bbf6248989ed", "adbc809da6f5027d34fcf75ec903f082cf40522a4b9f4a55b3c7c4f815ecfbb0", "ed89a35ea75b4084173897126436fbcd0549c7c94b168829e4ce731f6ff06334", "202e06f3a3def5b14fcb11dbeef3dc93de3c81b4cc2c6c9bf17541cc09c59d8a", "6aa3f654e188288f78f2024cfa32ba510261e039e9120324ad97d3b663f13dfa", "da4bae531c7c07e660663d555719a6fd017882131a5472b62e36ebe330e86dca", "01d6993a1145d936476f82d8d2f13c4458b69fdc0852c095fddf651abeabec2c", "e5ea02b0c8b23a498ea33185794460f84a3be8d48d2ba7ba2ef52956d32f144f", "39b5c9dd84244d8bdf80c5e8f2f740b0f3769de86eb8e7a8c560faa46f928f25", "479576a8e62b862fffc81715e85354e6161b9b2eddb2ef949cdbecdfa478bc0b", "467a38a91fdf8917a0b59d27ce22c7b8eec6ba99bcff394e3fcfd6a12b87f36e"]);
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+const normKey=k=>{k=String(k||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(k.startsWith('TC'))k=k.slice(2);return k.length===8?'TC-'+k.slice(0,4)+'-'+k.slice(4):'';};
+async function checkLic(k){const n=normKey(k);return !!n&&LIC.has(await sha('topocontrole-v1:'+n));}
+(async()=>{let k='';try{k=localStorage.getItem('tc-lic')||'';}catch(e){}
+  if(!(await checkLic(k)))$('rel').classList.add('locked');})();
+$('licBtn').addEventListener('click',async()=>{const v=$('licIn').value;if(await checkLic(v)){try{localStorage.setItem('tc-lic',normKey(v));}catch(e){}
+  $('rel').classList.remove('locked');msg('Relatório ativado. Bom trabalho!','ok');}
+  else{$('licMsg').textContent='Chave não reconhecida. Confira as letras e os números.';$('licMsg').className='msg bad';}});
+$('licIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('licBtn').click();});
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+
+/* ---------- início ---------- */
+(async()=>{
+  await DB.open();let cur=null;try{cur=localStorage.getItem('tc-cur');}catch(e){}
+  const all=await DB.all();R=all.find(r=>r.id===cur)||all.sort((a,b)=>b.updated-a.updated)[0];
+  if(!R){R=sample();await DB.put(R);}
+  renderReport();listSaved();
+})();
+renderVol();calcAll();
+let tries=0;const pt=setInterval(()=>{if(pdfReady()||++tries>40)clearInterval(pt);},250);
+try{const t=localStorage.getItem('tc-tool');if(t){const b=document.querySelector(`#chips [data-t="${t}"]`);b&&b.click();}
+  const tab=localStorage.getItem('tc-tab');if(tab==='rel')document.querySelector('.tabs [data-tab="rel"]').click();}catch(e){}
+}
+</script>
+</body>
+</html>
